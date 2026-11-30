@@ -1,0 +1,10 @@
+[
+  {
+    "id": "anime_hd",
+    "name": "暖光日漫",
+    "description": "保留原照的构图、眼镜和表情，用暖色光线、细线条和分层阴影重绘。",
+    "preset_version": "5.0.0",
+    "engine": "DCT-Net + Animagine XL 4.0 + ControlNet",
+    "parameters": {"model_id": "sdxl_anime"}
+  }
+]

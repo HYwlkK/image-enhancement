@@ -1,0 +1,17 @@
+Animagine XL 4.0 opt uses CreativeML Open RAIL++-M terms; the SDXL Canny
+ControlNet small model uses Apache-2.0. Real-ESRGAN x2plus uses the upstream
+BSD-3-Clause terms (REALESRGAN-LICENSE.txt) and a pinned safetensors conversion
+mirror from hlky. Its RRDB implementation is adapted from BasicSR under
+Apache-2.0 (BASICSR-LICENSE.txt). Sources and fixed hashes are recorded in
+advanced-manifest.json. These assets and the adapted architecture code are
+not covered by the application's MIT license.
+
+DCT-Net attribution: Yifang Men et al., "DCT-Net: Domain-Calibrated Translation
+for Portrait Stylization" (SIGGRAPH 2022), DAMO Academy / Alibaba Group.
+The anime head and scene weights and blending mask originate from the ModelScope
+iic/cv_unet_person-image-cartoon_compound-models model (Apache License 2.0).
+The ONNX conversions and PNG mask come from lensmith-app/lensmith-models.
+Source URLs, revision and checksums are recorded in manifest.json. The Apache
+License 2.0 text is included in BASICSR-LICENSE.txt.
+
+第三方模型适用上述各自许可。

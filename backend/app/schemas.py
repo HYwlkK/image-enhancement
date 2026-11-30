@@ -1,0 +1,52 @@
+import json
+from pathlib import Path
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class EnhanceOptions(StrictModel):
+    brightness: float = Field(default=1, ge=0.5, le=1.5)
+    contrast: float = Field(default=1, ge=0.5, le=1.5)
+    sharpness: float = Field(default=0, ge=0, le=2)
+
+
+class TaskInput(StrictModel):
+    image_id: str = Field(min_length=36, max_length=36)
+    mode: Literal["anime", "enhance", "combined", "restore"] = "anime"
+    style_id: str | None = "anime_hd"
+    options: EnhanceOptions = Field(default_factory=EnhanceOptions)
+
+    @model_validator(mode="after")
+    def mode_options(self):
+        if self.mode in {"enhance", "restore"} and self.style_id is not None:
+            raise ValueError("增强或老照片清晰化时 style_id 必须为 null")
+        if self.mode in {"anime", "restore"} and self.options != EnhanceOptions():
+            raise ValueError("该模式不能设置增强参数")
+        return self
+
+
+class StyleParameters(StrictModel):
+    model_id: Literal["sdxl_anime"]
+
+
+class Style(StrictModel):
+    id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    name: str = Field(min_length=1, max_length=40)
+    description: str = Field(max_length=200)
+    preset_version: str
+    parameters: StyleParameters
+    available: bool = True
+    engine: str
+    unavailable_reason: str | None = None
+
+
+def load_styles(path: Path) -> dict[str, Style]:
+    styles = [Style.model_validate(item) for item in json.loads(path.read_text("utf-8"))]
+    if not styles or len({s.id for s in styles}) != len(styles):
+        raise ValueError("风格配置至少需要一个预设，编号不能重复")
+    return {s.id: s for s in styles}

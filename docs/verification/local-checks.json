@@ -1,0 +1,88 @@
+{
+  "date": "2026-11-18",
+  "scope": "local implementation verification; not formal user or collaboration acceptance",
+  "machine": {
+    "cpu": "AMD Ryzen 9 7945HX with Radeon Graphics        ",
+    "memory_bytes": 16844886016,
+    "edge": "157.0.4341.60"
+  },
+  "python": "3.13.13",
+  "node": "24.22.1",
+  "backend": {
+    "tests_passed": 40,
+    "coverage_percent": 92.03389830508475,
+    "statements": 590,
+    "covered_statements": 543
+  },
+  "frontend": {
+    "unit_tests_passed": 4,
+    "typecheck": "passed",
+    "production_build": "passed"
+  },
+  "e2e": {
+    "browser": "Edge",
+    "cases_passed": 4,
+    "viewports": [
+      [
+        1366,
+        900
+      ],
+      [
+        360,
+        800
+      ]
+    ],
+    "actual_image_pipeline": true
+  },
+  "synthetic_performance": {
+    "sample_kind": "20 seeded synthetic RGB arrays, not photographs",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cores": 32,
+    "python": "3.13.13",
+    "samples": 20,
+    "success_rate": 1,
+    "p95_seconds": 0.5056266950210556,
+    "max_seconds": 0.510268300306052,
+    "seconds": [
+      0.49407879961654544,
+      0.49267360009253025,
+      0.48137739999219775,
+      0.46534529980272055,
+      0.4948315001092851,
+      0.4697038000449538,
+      0.46229840023443103,
+      0.46505079977214336,
+      0.48348769964650273,
+      0.4828938003629446,
+      0.45475840009748936,
+      0.49733849987387657,
+      0.4981249002739787,
+      0.5023480001837015,
+      0.4970140000805259,
+      0.4846430001780391,
+      0.510268300306052,
+      0.4692477001808584,
+      0.5053824000060558,
+      0.4927123999223113
+    ]
+  },
+  "health_api_microbenchmark": {
+    "kind": "in-process ASGI health endpoint, excludes real network latency",
+    "requests": 20,
+    "p95_seconds": 0.0012343300273641943
+  },
+  "not_executed": [
+    "20 authorized real photographs acceptance",
+    "Chrome verification",
+    "three target users feedback",
+    "independent fresh environment reproduction",
+    "GitHub CI and non-author review"
+  ],
+  "cleanup": {
+    "task_temp_entries_remaining": 0,
+    "new_pip_cache_files_removed": 138,
+    "test_services_stopped": true,
+    "project_intermediate_artifacts_remaining": 0
+  }
+}

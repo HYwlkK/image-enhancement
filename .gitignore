@@ -220,6 +220,14 @@ __marimo__/
 # Course project frontend and image resources
 node_modules/
 .venv/
+.venv-ai/
+backend/models/advanced/
+backend/models/restoration/*.pth
+backend/models/restoration/*.safetensors
+models/advanced/
+models/restoration/*.pth
+models/restoration/*.safetensors
+models/.downloads/
 *.pyc
 .env.*
 !.env.example
@@ -233,3 +241,11 @@ logs/
 
 # Local document validation output
 docs-validation.json
+
+# Shipped UI assets allow starting without Node.js.
+!frontend/dist/
+!frontend/dist/**
+metadata.sqlite3*
+service.lock
+test-results/
+playwright-report/
