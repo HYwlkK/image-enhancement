@@ -1,0 +1,10 @@
+{
+  "_class_name": "RRDBNet",
+  "_diffusers_version": "0.37.0.dev0",
+  "num_block": 23,
+  "num_feat": 64,
+  "num_grow_ch": 32,
+  "num_in_ch": 3,
+  "num_out_ch": 3,
+  "scale": 2
+}

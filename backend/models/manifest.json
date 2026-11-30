@@ -1,0 +1,46 @@
+{
+  "dct_background": {
+    "filename": "dct-anime-bg.onnx",
+    "sha256": "6b85ea34d6ad6c7303f22722dba2911c1dc027bfc2f0570cb5c254b78467777f",
+    "bytes": 5887580,
+    "source": "https://raw.githubusercontent.com/lensmith-app/lensmith-models/f0324d0ff0ebfb786982f8c6c286723a959120d5/dct-anime-bg.onnx",
+    "upstream": "DCT-Net, DAMO Academy (ModelScope), converted by lensmith-app/lensmith-models",
+    "revision": "f0324d0ff0ebfb786982f8c6c286723a959120d5",
+    "layout": "HWC",
+    "license": "Apache-2.0 (ModelScope DCT-Net model card)"
+  },
+  "dct_anime": {
+    "filename": "dct-anime-head.onnx",
+    "sha256": "4ca6e1c74d8748cec5fe325d77bb0dc4454a6b1a163337447c39fa2006c336bd",
+    "bytes": 5887575,
+    "source": "https://raw.githubusercontent.com/lensmith-app/lensmith-models/f0324d0ff0ebfb786982f8c6c286723a959120d5/dct-anime-head.onnx",
+    "upstream": "DCT-Net, DAMO Academy (ModelScope), converted by lensmith-app/lensmith-models",
+    "revision": "f0324d0ff0ebfb786982f8c6c286723a959120d5",
+    "layout": "HWC",
+    "dependencies": [
+      "dct_background",
+      "dct_mask",
+      "yunet"
+    ],
+    "license": "Apache-2.0 (ModelScope DCT-Net model card)"
+  },
+  "dct_mask": {
+    "filename": "dct-mask.png",
+    "sha256": "db055f79338dc3345cfbaf64f54ebc92abbdffa340edb0b190816c662e09300d",
+    "bytes": 15383,
+    "source": "https://raw.githubusercontent.com/lensmith-app/lensmith-models/f0324d0ff0ebfb786982f8c6c286723a959120d5/dct-mask.png",
+    "upstream": "DCT-Net, DAMO Academy (ModelScope), converted by lensmith-app/lensmith-models",
+    "revision": "f0324d0ff0ebfb786982f8c6c286723a959120d5",
+    "layout": "mask",
+    "license": "Apache-2.0 (ModelScope DCT-Net model card)"
+  },
+  "yunet": {
+    "filename": "face-detection-yunet.onnx",
+    "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+    "bytes": 232589,
+    "source": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    "upstream": "OpenCV Zoo YuNet 2023mar; Shiqi Yu",
+    "layout": "detector",
+    "license": "MIT; see YUNET-LICENSE.txt"
+  }
+}
