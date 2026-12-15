@@ -1,10 +1,14 @@
 import hashlib
+import io
+import json
 import secrets
 import sqlite3
 import threading
 import time
 from pathlib import Path
 from uuid import uuid4
+
+from PIL import Image
 
 from .errors import AppError, not_found
 
@@ -23,6 +27,8 @@ class Store:
         (directory / "images").mkdir(parents=True, exist_ok=True)
         (directory / "results").mkdir(exist_ok=True)
         self.lock = threading.RLock()
+        self.file_readers = {}
+        self.pending_deletions = set()
         self.db = sqlite3.connect(directory / "metadata.sqlite3", check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
@@ -43,9 +49,15 @@ class Store:
             CREATE INDEX IF NOT EXISTS task_queue ON tasks(status, created);
         """)
         columns = {row["name"] for row in self.query("PRAGMA table_info(tasks)")}
-        for name in ("result_width", "result_height"):
+        task_columns = {
+            "result_width": "INTEGER", "result_height": "INTEGER",
+            "source_task_id": "TEXT", "source_image_id": "TEXT",
+            "motion_preset": "TEXT", "duration_seconds": "REAL", "fps": "REAL",
+            "stage": "TEXT", "progress": "INTEGER",
+        }
+        for name, column_type in task_columns.items():
             if name not in columns:
-                self.execute(f"ALTER TABLE tasks ADD COLUMN {name} INTEGER")
+                self.execute(f"ALTER TABLE tasks ADD COLUMN {name} {column_type}")
 
     def query(self, sql, args=()):
         with self.lock:
@@ -75,7 +87,19 @@ class Store:
     def result_path(self, task_id: str):
         if not self.valid_id(task_id):
             raise not_found()
-        return self.directory / "results" / (task_id + ".png")
+        rows = self.query("SELECT mode FROM tasks WHERE id=?", (task_id,))
+        suffix = ".mp4" if rows and rows[0]["mode"] == "video" else ".png"
+        return self.directory / "results" / (task_id + suffix)
+
+    def poster_path(self, task_id: str):
+        if not self.valid_id(task_id):
+            raise not_found()
+        return self.directory / "results" / (task_id + ".poster.png")
+
+    def video_status_path(self, task_id: str):
+        if not self.valid_id(task_id):
+            raise not_found()
+        return self.directory / "results" / (task_id + ".status.json")
 
     @staticmethod
     def valid_id(value):
@@ -177,6 +201,101 @@ class Store:
             )
             return self.task(identifier, owner)
 
+    def add_video_task(self, owner, data, max_queued, request_id, preset_version):
+        with self.lock:
+            if self.query("SELECT count(*) AS n FROM tasks WHERE status='queued'")[0]["n"] >= max_queued:
+                raise AppError(429, "QUEUE_FULL", "排队人数已达上限，请稍后再试。")
+            snapshot = None
+            if data.source_task_id:
+                source_task = self.task(data.source_task_id, owner)
+                if source_task["mode"] == "video" or source_task["status"] != "succeeded":
+                    raise AppError(409, "SOURCE_UNAVAILABLE", "请选择已完成的图片任务作为视频源图。")
+                source_bytes = self.read_result(data.source_task_id, owner)
+                try:
+                    with Image.open(io.BytesIO(source_bytes)) as decoded:
+                        image = decoded.convert("RGB")
+                except (OSError, ValueError):
+                    raise AppError(409, "SOURCE_UNAVAILABLE", "源图片结果无法读取，请重新生成图片。") from None
+                snapshot = self._add_image(owner, image, image.size, False)
+                image_id = snapshot["id"]
+            else:
+                image_id = data.source_image_id
+                self.image(image_id, owner)
+            identifier = str(uuid4())
+            try:
+                self.execute(
+                    """INSERT INTO tasks
+                    (id,image_id,session,mode,style_id,preset_version,options,parameters,status,
+                     created,request_id,source_task_id,source_image_id,motion_preset,duration_seconds,
+                     fps,stage,progress)
+                    VALUES (?,?,?,'video',NULL,?,?,'{}','queued',?,?,?,?,?,?,25,'queued',0)""",
+                    (
+                        identifier, image_id, owner, preset_version,
+                        json.dumps({"motion_preset": data.motion_preset, "duration_seconds": data.duration_seconds}),
+                        time.time(), request_id, data.source_task_id, image_id,
+                        data.motion_preset, data.duration_seconds,
+                    ),
+                )
+            except Exception:
+                if snapshot:
+                    self.drop_unreferenced_image(image_id)
+                raise
+            return self.task(identifier, owner)
+
+    def video_task(self, identifier, owner):
+        task = self.task(identifier, owner)
+        if task["mode"] != "video":
+            raise not_found()
+        return task
+
+    def acquire_video_file(self, identifier, owner):
+        with self.lock:
+            task = self.video_task(identifier, owner)
+            if task["status"] in ACTIVE:
+                raise AppError(409, "TASK_BUSY", "视频尚未完成，请等待处理结束。")
+            if task["status"] != "succeeded":
+                raise not_found()
+            path = self.result_path(identifier)
+            try:
+                stat = path.stat()
+            except FileNotFoundError:
+                raise not_found() from None
+            self.file_readers[path] = self.file_readers.get(path, 0) + 1
+            return path, stat
+
+    def release_video_file(self, path):
+        with self.lock:
+            readers = self.file_readers[path] - 1
+            if readers:
+                self.file_readers[path] = readers
+            else:
+                del self.file_readers[path]
+                if path in self.pending_deletions:
+                    path.unlink(missing_ok=True)
+                    self.pending_deletions.remove(path)
+
+    def read_poster(self, identifier, owner):
+        with self.lock:
+            task = self.video_task(identifier, owner)
+            if task["status"] != "succeeded":
+                raise not_found()
+            try:
+                return self.poster_path(identifier).read_bytes()
+            except FileNotFoundError:
+                raise not_found() from None
+
+    def remove_outputs(self, task):
+        output = self.result_path(task["id"])
+        if self.file_readers.get(output):
+            self.pending_deletions.add(output)
+        else:
+            output.unlink(missing_ok=True)
+        if task["mode"] == "video":
+            self.poster_path(task["id"]).unlink(missing_ok=True)
+            self.video_status_path(task["id"]).unlink(missing_ok=True)
+            self.video_status_path(task["id"]).with_suffix(".status-partial").unlink(missing_ok=True)
+            output.with_suffix(".partial.mp4").unlink(missing_ok=True)
+
     def task(self, identifier, owner):
         rows = self.query("SELECT * FROM tasks WHERE id=? AND session=?", (identifier, owner))
         if not rows:
@@ -186,7 +305,7 @@ class Store:
             raise not_found()
         return row
 
-    def finish(self, identifier, code=None, message=None, result_size=None):
+    def finish(self, identifier, code=None, message=None, result_size=None, video_metadata=None):
         now = time.time()
         with self.lock:
             self.execute(
@@ -211,11 +330,20 @@ class Store:
                     "UPDATE tasks SET result_width=?,result_height=? WHERE id=?",
                     (*result_size, identifier),
                 )
+            self.execute(
+                "UPDATE tasks SET stage=?,progress=CASE WHEN ? IS NULL THEN 100 ELSE progress END WHERE id=? AND mode='video'",
+                ("failed" if code else "complete", code, identifier),
+            )
+            if video_metadata is not None and code is None:
+                self.execute(
+                    "UPDATE tasks SET fps=?,duration_seconds=? WHERE id=? AND mode='video'",
+                    (video_metadata["fps"], video_metadata["duration_seconds"], identifier),
+                )
 
     def recover(self):
-        for row in self.query("SELECT id FROM tasks WHERE status IN ('queued','running')"):
+        for row in self.query("SELECT id,mode FROM tasks WHERE status IN ('queued','running')"):
             if self.auto_cleanup:
-                self.result_path(row["id"]).unlink(missing_ok=True)
+                self.remove_outputs(row)
             self.finish(row["id"], "SERVICE_RESTARTED", "服务已重启，请重新提交处理。")
         if self.auto_cleanup:
             for partial in (self.directory / "results").glob("*.partial"):
@@ -234,16 +362,18 @@ class Store:
     def clear_history(self, owner):
         self.execute("UPDATE tasks SET hidden=1 WHERE session=?", (owner,))
 
-    def delete_task(self, identifier, owner):
+    def delete_task(self, identifier, owner, video_only=False):
         with self.lock:
             # A confirmed deletion must also work for expired records.
             rows = self.query("SELECT * FROM tasks WHERE id=? AND session=?", (identifier, owner))
             if not rows:
                 raise not_found()
             task = dict(rows[0])
+            if video_only and task["mode"] != "video":
+                raise not_found()
             if task["status"] in ACTIVE:
                 raise AppError(409, "TASK_BUSY", "任务仍在排队或处理中，请完成后再删除。")
-            self.result_path(identifier).unlink(missing_ok=True)
+            self.remove_outputs(task)
             self.execute("DELETE FROM tasks WHERE id=?", (identifier,))
             self.drop_unreferenced_image(task["image_id"])
 
@@ -257,8 +387,8 @@ class Store:
             return
         with self.lock:
             now = time.time()
-            for row in self.query("SELECT id,image_id FROM tasks WHERE expires<=?", (now,)):
-                self.result_path(row["id"]).unlink(missing_ok=True)
+            for row in self.query("SELECT id,image_id,mode FROM tasks WHERE expires<=?", (now,)):
+                self.remove_outputs(row)
                 self.execute("DELETE FROM tasks WHERE id=?", (row["id"],))
             for row in self.query("SELECT id FROM images WHERE expires<=?", (now,)):
                 self.drop_unreferenced_image(row["id"])
@@ -271,8 +401,11 @@ class Store:
             # Remove leftovers from interrupted uploads/results after restart.
             for folder, table in (("images", "images"), ("results", "tasks")):
                 known = {r["id"] for r in self.query(f"SELECT id FROM {table}")}
-                for path in (self.directory / folder).glob("*.png"):
-                    if path.stem not in known:
+                for path in (self.directory / folder).iterdir():
+                    identifier = path.name.split(".", 1)[0]
+                    if (self.valid_id(identifier) and identifier not in known
+                            and path.suffix in {".png", ".mp4", ".json", ".partial", ".status-partial"}
+                            and not self.file_readers.get(path)):
                         path.unlink(missing_ok=True)
 
     def close(self):

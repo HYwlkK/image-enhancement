@@ -1,0 +1,359 @@
+{
+  "version": "1.0.0",
+  "runtime_root": "video/liveportrait-runtime",
+  "models_root": "video/liveportrait",
+  "license": "LivePortrait MIT; original runtime LICENSE retained; InsightFace models not used",
+  "source_archive": {
+    "source": "https://codeload.github.com/KwaiVGI/LivePortrait/zip/9b294b3d0536135442ea73cb01e6cb3ca7029dd3",
+    "revision": "9b294b3d0536135442ea73cb01e6cb3ca7029dd3",
+    "bytes": 38486882,
+    "sha256": "c4c65b5c823b31c33acf050a5c87cc2ae1928a5a396df57212bcff26f82dbbce"
+  },
+  "assets": [
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/LICENSE",
+      "bytes": 1417,
+      "sha256": "75fcad03ad21369e9eeb369b97b73fc0bba7f7f3243d0a661f968bd1478207bb",
+      "archive_member": "LICENSE"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive_member": "src/config/__init__.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/argument_config.py",
+      "bytes": 4969,
+      "sha256": "d3b536c8c9d365a9351afa28f04945eff368ace197b0f1b22b2f37b9ec07b80a",
+      "archive_member": "src/config/argument_config.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/base_config.py",
+      "bytes": 802,
+      "sha256": "7a6e7f0a8fdc39182cdb29624dd294ad8b79191bb8e08d2d628d11903de4295c",
+      "archive_member": "src/config/base_config.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/crop_config.py",
+      "bytes": 1703,
+      "sha256": "b3feb965eaa0dceb13981709b0baa3474b31f2ffbb4b573e841b668ca6c6fb50",
+      "archive_member": "src/config/crop_config.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/inference_config.py",
+      "bytes": 4433,
+      "sha256": "ac4e6eaa6cc00569cf23dbb7d831e4a991ed77225f96f9ae9041f78afc711315",
+      "archive_member": "src/config/inference_config.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/config/models.yaml",
+      "bytes": 1235,
+      "sha256": "da135e5d5104441675411caba2ededdf26606bfa8a511a2504018d2d149512c4",
+      "archive_member": "src/config/models.yaml"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/gradio_pipeline.py",
+      "bytes": 34343,
+      "sha256": "175098914dd3a4416e55e68096f9fdbca007f7c0389e2e771e53a1f0d40eceed",
+      "archive_member": "src/gradio_pipeline.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/live_portrait_pipeline.py",
+      "bytes": 31901,
+      "sha256": "e8dc71e0803802f802bce947dac53217b54d49319679e0e2bb3302079e92ee07",
+      "archive_member": "src/live_portrait_pipeline.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/live_portrait_pipeline_animal.py",
+      "bytes": 11324,
+      "sha256": "9ce91f2cee3324a4f1499dae3d7b762f1286034fa703530fb9543006a5f14d04",
+      "archive_member": "src/live_portrait_pipeline_animal.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/live_portrait_wrapper.py",
+      "bytes": 16270,
+      "sha256": "d6eb64875ad76a7067758a995d6ba9d664dc374f63bccf3aedfe47c134607542",
+      "archive_member": "src/live_portrait_wrapper.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive_member": "src/modules/__init__.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/appearance_feature_extractor.py",
+      "bytes": 1974,
+      "sha256": "106131d0f20036d9418167911c63eddfd901552c9942d8c55c92afc6e41bc7c1",
+      "archive_member": "src/modules/appearance_feature_extractor.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/convnextv2.py",
+      "bytes": 5126,
+      "sha256": "477a1c0005d6d126ed29dee8cba387a7993050f67d0ac88a80381ac7a879c4c3",
+      "archive_member": "src/modules/convnextv2.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/dense_motion.py",
+      "bytes": 5547,
+      "sha256": "941cef6bf200a600c0e58e0a8e119eecfb1224e02b1fdc80e871817db28f427f",
+      "archive_member": "src/modules/dense_motion.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/motion_extractor.py",
+      "bytes": 1083,
+      "sha256": "9c2397ce43c81bd38377dfb539765bb51f3999c58b72c61309724a5fc0fb66a0",
+      "archive_member": "src/modules/motion_extractor.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/spade_generator.py",
+      "bytes": 2659,
+      "sha256": "2c8efda8979a0eb3f68c6fa0e1185e4360b42319c078d5420b5bb72255d7785a",
+      "archive_member": "src/modules/spade_generator.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/stitching_retargeting_network.py",
+      "bytes": 1501,
+      "sha256": "6c6c3f4114b66e4682181651e6e334385418eca6d278812e67f71cc380243106",
+      "archive_member": "src/modules/stitching_retargeting_network.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/util.py",
+      "bytes": 15937,
+      "sha256": "15c209b3951ff7b739fb5b7c518711005dffb298e4afc2fbdeb49b528f9a177f",
+      "archive_member": "src/modules/util.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/modules/warping_network.py",
+      "bytes": 2846,
+      "sha256": "0ed1c96263c58e0be8cae8a921a83ed777bcf561e67f060c5b1364e2b00b1f3f",
+      "archive_member": "src/modules/warping_network.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/__init__.py",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "archive_member": "src/utils/__init__.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/animal_landmark_runner.py",
+      "bytes": 6104,
+      "sha256": "27044c884d9b55819fed0f1295e0af449b5db3c0626d8d85580787ea7461067e",
+      "archive_member": "src/utils/animal_landmark_runner.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/camera.py",
+      "bytes": 1809,
+      "sha256": "8f8f5c31d688c8a67b0497430fe0fa96b1d268fa446b9fd495cb923dc55eb003",
+      "archive_member": "src/utils/camera.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/check_windows_port.py",
+      "bytes": 345,
+      "sha256": "cbbcb92f751327115058f66e9a7109dbcd7aa3042862318d8102f4a9eeab455a",
+      "archive_member": "src/utils/check_windows_port.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/crop.py",
+      "bytes": 13758,
+      "sha256": "253379a34b7747fc6a8d8ec9bfdbdb15364354ed031b2181a4c8a4dce604b9e8",
+      "archive_member": "src/utils/crop.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/cropper.py",
+      "bytes": 13021,
+      "sha256": "fdcad351e002cc0383d1a9972e2edfcc6a9edc5498f07a6c7dbac016f81ca1e4",
+      "archive_member": "src/utils/cropper.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/face_analysis_diy.py",
+      "bytes": 3077,
+      "sha256": "6f581bd36078c04f08d40a24787143a238a13b6002a52cea6772ba85c254b126",
+      "archive_member": "src/utils/face_analysis_diy.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/filter.py",
+      "bytes": 767,
+      "sha256": "3c456a1c461eebbbbb4b89686b867c80da7195fe351666287d5a9a995cc8df57",
+      "archive_member": "src/utils/filter.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/helper.py",
+      "bytes": 6189,
+      "sha256": "711d0fe1ee8c52544ebd6e905050f68cf3a57f020331992f1ab0ff1ee77b418f",
+      "archive_member": "src/utils/helper.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/human_landmark_runner.py",
+      "bytes": 2995,
+      "sha256": "63003520c9b4529ffb1b0869b6acc161800f67a759dc8172449b3e9ae6d3bce8",
+      "archive_member": "src/utils/human_landmark_runner.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/io.py",
+      "bytes": 3195,
+      "sha256": "889b1780c2901c7f690c26c6e2866ee9476587c9ca4dcfb2239456f07b389487",
+      "archive_member": "src/utils/io.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/resources/clip_embedding_68.pkl",
+      "bytes": 71352,
+      "sha256": "a7face6b75009a4d29290a7a2ba8ce888057036e658e91cfe8482a67abcb06f1",
+      "archive_member": "src/utils/resources/clip_embedding_68.pkl"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/resources/clip_embedding_9.pkl",
+      "bytes": 10923,
+      "sha256": "4982ea59b74a72fa210f544d20540cb94cd3912f3824d3df3a6feb30b1d2633b",
+      "archive_member": "src/utils/resources/clip_embedding_9.pkl"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/resources/lip_array.pkl",
+      "bytes": 658,
+      "sha256": "2d61aab1cc37a2741f4774fe9963b2db2566e063f798b1d28d791dd119352738",
+      "archive_member": "src/utils/resources/lip_array.pkl"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/resources/mask_template.png",
+      "bytes": 3470,
+      "sha256": "4c53e64a07ae3056af2b38548ae5b6cceb04d5c3e6514c7a8d2c3aff9da1ee76",
+      "archive_member": "src/utils/resources/mask_template.png"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/retargeting_utils.py",
+      "bytes": 991,
+      "sha256": "7fc23200a586880496182def6ba5ffbbac489533784fded807ad1a47dd44661d",
+      "archive_member": "src/utils/retargeting_utils.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/rprint.py",
+      "bytes": 248,
+      "sha256": "8697fd45b0bd42535eb0c93b5c68472c654f93704ab2f858e95d2bef0b106ece",
+      "archive_member": "src/utils/rprint.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/timer.py",
+      "bytes": 606,
+      "sha256": "cd3730a33be825f81ccb3dd14e9c60a71614e185a9f78211ecf6aa6e83aad88f",
+      "archive_member": "src/utils/timer.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/video.py",
+      "bytes": 7339,
+      "sha256": "d2bac97ef24df26b80189ab494b14c0bdfa8657df32e06d4e262c40d7d8193a3",
+      "archive_member": "src/utils/video.py"
+    },
+    {
+      "kind": "runtime",
+      "path": "video/liveportrait-runtime/src/utils/viz.py",
+      "bytes": 524,
+      "sha256": "7ff26f1fe817739daf9ba2fe80fad70616e7d33775061ed484876370f7d841cf",
+      "archive_member": "src/utils/viz.py"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/base_models/appearance_feature_extractor.pth",
+      "bytes": 3387959,
+      "sha256": "5279bb8654293dbdf327030b397f107237dd9212fb11dd75b83dfb635211ceb5",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/base_models/appearance_feature_extractor.pth",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/base_models/motion_extractor.pth",
+      "bytes": 112545506,
+      "sha256": "251e6a94ad667a1d0c69526d292677165110ef7f0cf0f6d199f0e414e8aa0ca5",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/base_models/motion_extractor.pth",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/base_models/spade_generator.pth",
+      "bytes": 221813590,
+      "sha256": "4780afc7909a9f84e24c01d73b31a555ef651521a1fe3b2429bd04534d992aee",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/base_models/spade_generator.pth",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/base_models/warping_module.pth",
+      "bytes": 182180086,
+      "sha256": "2f61a6f265fe344f14132364859a78bdbbc2068577170693da57fb96d636e282",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/base_models/warping_module.pth",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/landmark.onnx",
+      "bytes": 114666491,
+      "sha256": "31d22a5041326c31f19b78886939a634a5aedcaa5ab8b9b951a1167595d147db",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/landmark.onnx",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "kind": "model",
+      "path": "video/liveportrait/retargeting_models/stitching_retargeting_module.pth",
+      "bytes": 2393098,
+      "sha256": "3652d5a3f95099141a56986aaddec92fadf0a73c87a20fac9a2c07c32b28b611",
+      "source": "https://huggingface.co/KlingTeam/LivePortrait/resolve/82a4fa6735ca58432b6ce39301b4b9ee066dea47/liveportrait/retargeting_models/stitching_retargeting_module.pth",
+      "repository": "KlingTeam/LivePortrait",
+      "revision": "82a4fa6735ca58432b6ce39301b4b9ee066dea47"
+    },
+    {
+      "filename": "face-detection-yunet.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "bytes": 232589,
+      "source": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "upstream": "OpenCV Zoo YuNet 2023mar; Shiqi Yu",
+      "layout": "detector",
+      "license": "MIT; see YUNET-LICENSE.txt",
+      "kind": "shared-model",
+      "path": "face-detection-yunet.onnx"
+    }
+  ]
+}

@@ -7,8 +7,13 @@
 | SDXL Canny ControlNet small | diffusers，Apache-2.0 |
 | Real-ESRGAN x2plus | xinntao，BSD-3-Clause；固定版本的 hlky safetensors 转换 |
 | RRDB 网络 | 适配自 XPixelGroup/BasicSR，Apache-2.0 |
+| LivePortrait 人像模型及核心推理源码 | Kuaishou / LivePortrait，固定版本和文件哈希见 video-manifest.json，保留上游 MIT LICENSE |
+| LivePortrait 表情控制 | 参考官方 gradio_pipeline.py 的表情关键点定义，项目自行调整微笑和视线控制参数，保留上游 MIT 版权声明 |
+| FFmpeg 视频编码器 | imageio-ffmpeg 发行包内的 FFmpeg，可执行文件及组件适用随附许可，编码使用 libx264 |
 
 模型来源、版本、字节数与 SHA-256 见 `backend/models/manifest.json` 和 `backend/models/advanced-manifest.json`。第三方权重及所适配代码适用各自条款。
+
+动态视频资产另见 `backend/models/video-manifest.json`。本项目使用 YuNet 替代 LivePortrait 上游默认的 InsightFace 检测器，没有安装 InsightFace 预训练模型。安装记录中的固定源码与权重属于运行依赖。项目自行实现 API、任务调度、动作时间曲线、眨眼校准、纹理融合和工作台交互。五种动作都使用本地参数控制，运行时无需第三方驱动视频。
 
 YuNet 人脸检测模型来自 OpenCV Zoo，MIT 许可见 backend/models/YUNET-LICENSE.txt。模型直接用于本地推理，不会将照片发送到模型网站。
 

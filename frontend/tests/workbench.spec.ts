@@ -87,3 +87,72 @@ test('老照片清晰化输出两倍尺寸并可下载', async ({page}) => {
   expect(result).toEqual({width: 360, height: 240})
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('连续动作默认 5 秒，结果可暂停，切换历史和减少动态偏好均生效', async ({page}) => {
+  // Use the real preset catalog and a browser-generated clip so the UI test also runs without CUDA.
+  await page.route('/api/health', route => route.fulfill({json: {
+    capabilities: {video: true, restoration: false}, resource_policy: {auto_cleanup: false},
+  }}))
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await page.reload()
+  await page.getByRole('button', {name: '老照片动态化', exact: true}).click()
+  const revive = page.getByRole('button', {name: '老照片复活', exact: true})
+  const glance = page.getByRole('button', {name: '回眸一笑', exact: true})
+  await expect(revive).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', {name: '5 秒', exact: true})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('group', {name: '基础动作'}).getByRole('button')).toHaveCount(3)
+  const result = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!
+    const stream = canvas.captureStream(15), recorder = new MediaRecorder(stream, {mimeType: 'video/webm'})
+    const blob = new Promise<Blob>(resolve => { recorder.ondataavailable = event => resolve(event.data) })
+    recorder.start()
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(i * 10, 0, 10, 10)
+      await new Promise(resolve => setTimeout(resolve, 80))
+    }
+    recorder.stop()
+    stream.getTracks().forEach(track => track.stop())
+    return URL.createObjectURL(await blob)
+  })
+  const original = 'data:image/png;base64,' + samplePng().toString('base64')
+  const task = {mode: 'video', task_id: 'old', image_id: 'source', status: 'succeeded',
+    motion_preset: 'blink', original_url: original, poster_url: original, result_url: result,
+    created_at: new Date().toISOString(), width: 180, height: 120, duration_seconds: 4}
+  const history = [task]
+  await page.route('/api/tasks', route => route.fulfill({json: {items: history}}))
+  await page.route('/api/video-tasks/*', route => {
+    const id = route.request().url().split('/').pop()
+    return route.fulfill({json: history.find(item => item.task_id === id)})
+  })
+  await page.route('/api/video-tasks', route => {
+    const data = route.request().postDataJSON()
+    const next = {...task, task_id: data.motion_preset, ...data}
+    history.unshift(next)
+    return route.fulfill({json: {...next, status: 'queued', result_url: null}})
+  })
+  await page.getByLabel('上传照片', {exact: true}).setInputFiles({name: 'portrait.png', mimeType: 'image/png', buffer: samplePng()})
+  const submit = page.getByRole('button', {name: '生成动态视频', exact: true})
+  await submit.click()
+  await expect(page.getByText('正在排队，稍等片刻')).toBeVisible()
+  const video = page.getByLabel('生成的动态视频')
+  await expect(video).toHaveJSProperty('muted', true)
+  await expect(video).toHaveJSProperty('loop', true)
+  await expect(video).toHaveJSProperty('paused', false)
+  expect(history[0]).toMatchObject({motion_preset: 'revive', duration_seconds: 5})
+  await video.evaluate((v: HTMLVideoElement) => v.pause())
+  await expect(video).toHaveJSProperty('paused', true)
+  await glance.click()
+  await submit.click()
+  await expect(page.locator('.video-comparison')).toContainText('回眸一笑')
+  await expect(video).toHaveJSProperty('paused', false)
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await expect(video).toHaveJSProperty('paused', true)
+  await page.locator('.history-card').filter({hasText: '自然眨眼'}).click()
+  await expect(page.getByRole('button', {name: '自然眨眼', exact: true})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', {name: '4 秒', exact: true})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('video')).toHaveCount(1)
+  await expect(video).toHaveJSProperty('autoplay', false)
+  await expect(video).toHaveJSProperty('loop', false)
+  await expect(video).toHaveJSProperty('paused', true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

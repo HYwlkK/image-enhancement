@@ -221,6 +221,8 @@ __marimo__/
 node_modules/
 .venv/
 .venv-ai/
+.venv-video/
+models/video/
 backend/models/advanced/
 backend/models/restoration/*.pth
 backend/models/restoration/*.safetensors

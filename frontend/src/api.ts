@@ -1,4 +1,8 @@
-export type Mode = 'anime' | 'enhance' | 'combined' | 'restore'
+export type Mode = 'anime' | 'enhance' | 'combined' | 'restore' | 'video'
+export type MotionPresetId = 'revive' | 'glance' | 'blink' | 'smile' | 'turn'
+export interface MotionPreset {
+  id: MotionPresetId; name: string; description: string; version: string
+}
 export interface Style {
   id: string; name: string; description: string; available: boolean; preset_version: string
   engine: string; unavailable_reason: string | null
@@ -15,6 +19,14 @@ export interface Task {
   result_width: number | null; result_height: number | null
   finished_at: string | null; expires_at: string | null
   preset_version: string | null
+  media_type?: 'image' | 'video'
+  source_task_id?: string | null
+  motion_preset?: MotionPresetId | null
+  duration_seconds?: number | null
+  fps?: number | null
+  poster_url?: string | null
+  stage?: string | null
+  progress?: number | null
   error: {code: string; message: string; request_id: string} | null
 }
 export class ApiError extends Error {

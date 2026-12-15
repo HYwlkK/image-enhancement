@@ -1,6 +1,6 @@
 # 漫像交融 image-enhancement
 
-将照片转换为暖光日漫，并提供老照片降噪与两倍清晰化。Vue 3 + TypeScript 工作台与 FastAPI 后端在本机运行，照片留在本机。模型位于仓库根目录 `models/`。
+将照片转换为暖光日漫，提供老照片降噪与两倍清晰化，并将单人人像生成轻柔动态短视频。Vue 3 + TypeScript 工作台与 FastAPI 后端在本机运行，照片留在本机。模型位于仓库根目录 `models/`。
 
 ## 已实现功能
 
@@ -12,6 +12,7 @@
 - 原图/结果并排或滑动对比、PNG 下载、终态任务删除。
 - HttpOnly 会话 Cookie、同源写入校验、资源隔离、24 小时预览有效期与确认后文件删除。
 - 当前会话最近 10 条任务；清除记录与删除文件分别操作。
+- 老照片动态化支持「老照片复活」「回眸一笑」两种连续动作，以及自然眨眼、轻柔微笑和轻微转头三种基础动作。可用原图或图片处理结果生成无声 MP4。
 
 上传、任务和资源接口沿用[需求基线 V1.1](requirements.md)。暖光日漫、照片清晰化与实测结果见[高级引擎说明](docs/advanced-engines.md)。多样本和跨设备验证流程见[验收说明](docs/testing.md)。
 
@@ -34,6 +35,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1
 8000 端口被占用时：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start.ps1 -Port 8001`，随后访问 <http://127.0.0.1:8001>。
 
 默认仅本机可访问。运行图片和数据库位于系统临时目录下的 `manxiang-runtime`，不进入 Git 仓库。默认关闭自动文件删除；到期文件仍留在磁盘，删除前需用户确认。修改存储位置、部署 HTTPS 和手动清理见[部署说明](docs/deployment.md)。
+
+## 老照片动态化
+
+首次使用时，在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup_video.ps1`。脚本准备独立的 `.venv-video` 和 `models/video`，完成后重新启动工作台。人物动画需要可用的 NVIDIA 显卡，当前支持单人正面或轻微侧脸照片。
+
+上传照片后选择「老照片动态化」，也可以从清晰化等图片结果点击「生成动态视频」。默认的「老照片复活」用 5 秒完成眨眼、微笑和轻点头。想看人物先看向一侧、再转头回望并微笑，可选「回眸一笑」。五种动作都可选 3、4 或 5 秒。
+
+工作台使用本地动作模板，无需上传驱动视频。生成时根据照片校准眨眼幅度，让皮肤、发丝等细节随脸部移动，编码后检查动作是否明显。预览区并排显示原图和视频，支持暂停、拖动进度和下载。输出为 25 帧/秒、最长边不超过 1280 像素的无声 MP4。选图建议、效果局限和失败处理见[视频功能说明](docs/video.md)。
 
 ## Linux / macOS
 
@@ -75,7 +84,7 @@ backend/
   models/              模型清单、哈希与许可证
   config/styles.json   风格预设与参数版本
   tests/               接口、安全、生命周期和真实处理回归
-models/                下载的 ONNX、高级动漫与清晰化模型
+models/                下载的 ONNX、高级动漫、清晰化与视频模型
 frontend/
   src/                 Vue 3 + TypeScript 中文工作台
   tests/               浏览器端到端测试
