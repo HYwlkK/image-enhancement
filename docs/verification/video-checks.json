@@ -1,0 +1,199 @@
+{
+  "verified_on": "2026-12-15",
+  "preset_version": "2.0.0",
+  "fps": 25,
+  "backend": {
+    "default_run": {
+      "passed": 107,
+      "skipped": 4
+    },
+    "additional_runs": {
+      "windows_ai_timeout_passed": 1,
+      "restoration_tensor_cases_passed": 3
+    },
+    "video_tests_included": 54,
+    "ruff": "passed"
+  },
+  "frontend": {
+    "type_check": "passed",
+    "production_build": "passed",
+    "unit_tests_passed": 4,
+    "browser_tests_passed": 8,
+    "video_backend_in_browser_suite": "mocked"
+  },
+  "real_edge_workbench": {
+    "source": "old",
+    "duration_seconds": 5,
+    "environment": "本机独立测试数据目录，工作台生产构建、FastAPI 及实际 GPU 生成进程",
+    "checks": [
+      "默认选择老照片复活和 5 秒",
+      "上传后生成两种动作并检查进度",
+      "静音自动播放和循环设置",
+      "手动暂停",
+      "PNG 封面",
+      "下载 MP4 与生成文件 SHA-256 一致",
+      "刷新后分别从历史记录恢复动作和视频"
+    ],
+    "results": [
+      {
+        "preset": "revive",
+        "seconds_to_generate": 32.436,
+        "browser_wait_seconds": 32.903,
+        "dimensions": [
+          826,
+          1100
+        ],
+        "sha256": "a44022294bf7afdb6bbea21f9d1d6d0fa726a7bd80d3b975382e40a003a74650"
+      },
+      {
+        "preset": "glance",
+        "seconds_to_generate": 37.276,
+        "browser_wait_seconds": 37.994,
+        "dimensions": [
+          826,
+          1100
+        ],
+        "sha256": "b9158b474ce7bf54a921c45532755f6067e221a16aae20b96df71192cf72d89d"
+      }
+    ]
+  },
+  "encoded_video_review": {
+    "method": "对保留的 9 段成片以最终版检查逻辑重新抽帧测量，并逐帧解码确认帧数与尺寸。clip 为同一张老照片的低分辨率截图裁剪。",
+    "metrics": {
+      "closed": "相对起始开度，两眼同帧取较大值，多次眨眼取最小值",
+      "reopened": "靠近结束和末帧时，双眼相对起始开度的最小值",
+      "horizontal": "以起始双眼间距为单位。回眸一笑记录转头到回正时横向偏移的减小量，其余模板记录最大绝对偏移",
+      "vertical": "抽样时双眼中心纵向位移的极差，单位为起始双眼间距",
+      "smile": "相对起始帧的嘴宽变化率，以各帧双眼间距归一化，回眸一笑仅在回正阶段测量"
+    },
+    "results": [
+      {
+        "sample": "clip",
+        "preset": "revive",
+        "duration_seconds": 3,
+        "frames": 75,
+        "metrics": {
+          "closed": 0.063,
+          "reopened": 1.017,
+          "horizontal": 0.09,
+          "vertical": 0.317,
+          "smile": 0.112
+        },
+        "passed": true
+      },
+      {
+        "sample": "garden",
+        "preset": "glance",
+        "duration_seconds": 4,
+        "frames": 100,
+        "metrics": {
+          "closed": 0.067,
+          "reopened": 0.864,
+          "horizontal": 0.308,
+          "vertical": 0.142,
+          "smile": 0.12
+        },
+        "passed": true
+      },
+      {
+        "sample": "garden",
+        "preset": "turn",
+        "duration_seconds": 3,
+        "frames": 75,
+        "metrics": {
+          "closed": 0.111,
+          "reopened": 0.976,
+          "horizontal": 0.176,
+          "vertical": 0.139,
+          "smile": 0.009
+        },
+        "passed": true
+      },
+      {
+        "sample": "man",
+        "preset": "blink",
+        "duration_seconds": 4,
+        "frames": 100,
+        "metrics": {
+          "closed": 0.064,
+          "reopened": 1.004,
+          "horizontal": 0.027,
+          "vertical": 0.084,
+          "smile": 0.008
+        },
+        "passed": true
+      },
+      {
+        "sample": "man",
+        "preset": "revive",
+        "duration_seconds": 5,
+        "frames": 125,
+        "metrics": {
+          "closed": 0.065,
+          "reopened": 0.988,
+          "horizontal": 0.091,
+          "vertical": 0.286,
+          "smile": 0.084
+        },
+        "passed": true
+      },
+      {
+        "sample": "old",
+        "preset": "glance",
+        "duration_seconds": 5,
+        "frames": 125,
+        "metrics": {
+          "closed": 0.05,
+          "reopened": 0.915,
+          "horizontal": 0.35,
+          "vertical": 0.126,
+          "smile": 0.094
+        },
+        "passed": true
+      },
+      {
+        "sample": "old",
+        "preset": "revive",
+        "duration_seconds": 5,
+        "frames": 125,
+        "metrics": {
+          "closed": 0.037,
+          "reopened": 0.983,
+          "horizontal": 0.092,
+          "vertical": 0.308,
+          "smile": 0.115
+        },
+        "passed": true
+      },
+      {
+        "sample": "woman",
+        "preset": "glance",
+        "duration_seconds": 5,
+        "frames": 125,
+        "metrics": {
+          "closed": 0.036,
+          "reopened": 0.959,
+          "horizontal": 0.303,
+          "vertical": 0.086,
+          "smile": 0.106
+        },
+        "passed": true
+      },
+      {
+        "sample": "woman",
+        "preset": "smile",
+        "duration_seconds": 3,
+        "frames": 75,
+        "metrics": {
+          "closed": 0.035,
+          "reopened": 0.998,
+          "horizontal": 0.039,
+          "vertical": 0.066,
+          "smile": 0.091
+        },
+        "passed": true
+      }
+    ],
+    "limitations": "小样本验证，关键点变化不能证明人脸身份或动作自然度。转头时发丝、眼周和脸侧仍可能有局部变形。耗时仅反映本机本次测试。"
+  }
+}

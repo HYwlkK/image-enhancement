@@ -25,6 +25,7 @@ class Settings:
     max_queued: int = 5
     run_timeout: float = 120
     ai_run_timeout: float = 300
+    video_run_timeout: float = 300
     queue_timeout: float = 1800
     retention: float = 24 * 3600
     cleanup_interval: float = 600

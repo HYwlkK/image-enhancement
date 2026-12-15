@@ -34,6 +34,19 @@ class StyleParameters(StrictModel):
     model_id: Literal["sdxl_anime"]
 
 
+class VideoTaskInput(StrictModel):
+    source_image_id: str | None = Field(default=None, min_length=36, max_length=36)
+    source_task_id: str | None = Field(default=None, min_length=36, max_length=36)
+    motion_preset: Literal["revive", "glance", "blink", "smile", "turn"] = "revive"
+    duration_seconds: Literal[3, 4, 5] = 5
+
+    @model_validator(mode="after")
+    def one_source(self):
+        if (self.source_image_id is None) == (self.source_task_id is None):
+            raise ValueError("请仅提供一个源图片或已完成的图片任务")
+        return self
+
+
 class Style(StrictModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     name: str = Field(min_length=1, max_length=40)
