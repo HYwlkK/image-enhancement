@@ -120,7 +120,7 @@ def warm_light(painted, source, faces):
     return np.uint8(np.clip(cv2.cvtColor(lab, cv2.COLOR_LAB2RGB) * 255 + 0.5, 0, 255))
 
 
-def anime_hd(image, directory=None):
+def anime_hd(image, directory=None, *, strength="natural"):
     import torch
 
     root = directory or MODEL_ROOT
@@ -137,7 +137,7 @@ def anime_hd(image, directory=None):
 
     subject = "group selfie, " if len(faces) > 1 else "portrait, " if faces else ""
     identity = (
-        "preserve expressions and gaze, black-framed glasses, dark brown eyes, " if faces else ""
+        "preserve facial features, expression, gaze and existing accessories, " if faces else ""
     )
     prompt = (
         f"anime screencap, {subject}{identity}fine ink lines, rich cel shading, golden rim light, "
@@ -153,7 +153,7 @@ def anime_hd(image, directory=None):
         negative_prompt=negative,
         image=initial,
         control_image=control,
-        strength=0.62,
+        strength={"gentle": 0.46, "natural": 0.62, "vivid": 0.72}[strength],
         controlnet_conditioning_scale=0.70,
         control_guidance_end=0.93,
         guidance_scale=5.8,

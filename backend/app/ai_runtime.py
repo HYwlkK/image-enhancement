@@ -22,7 +22,9 @@ def advanced_catalog():
     return json.loads((MODEL_METADATA_ROOT / "advanced-manifest.json").read_text("utf-8"))
 
 
-@lru_cache(maxsize=32)
+# The image and video catalogs share this process-local cache. Keep both sets
+# resident across mode switches. Metadata and digest remain part of each key.
+@lru_cache(maxsize=256)
 def valid_file(path, modified, size, expected):
     del modified, size
     with Path(path).open("rb") as stream:

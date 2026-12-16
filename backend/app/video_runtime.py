@@ -9,7 +9,7 @@ from .ai_runtime import valid_file
 from .model_paths import MODEL_METADATA_ROOT, MODEL_ROOT, REPOSITORY_ROOT
 
 VIDEO_PRESETS = [
-    {"id": preset, "name": name, "description": description, "version": "2.0.0"}
+    {"id": preset, "name": name, "description": description, "version": "2.1.0"}
     for preset, name, description in (
         ("revive", "老照片复活", "自然眨眼，慢慢露出微笑，再轻轻点头。"),
         ("glance", "回眸一笑", "视线移向一侧，轻轻转头，再回望镜头微笑。"),
@@ -21,7 +21,11 @@ VIDEO_PRESETS = [
 
 
 def video_python():
-    return REPOSITORY_ROOT / ".venv-video" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return (
+        REPOSITORY_ROOT
+        / ".venv-video"
+        / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    )
 
 
 @lru_cache(maxsize=1)
@@ -59,7 +63,10 @@ def video_ready(directory=None):
         if ready.get("requirements_sha256", "").lower() != digest:
             return False
         manifest = MODEL_METADATA_ROOT / "video-manifest.json"
-        if ready.get("manifest_sha256", "").lower() != hashlib.sha256(manifest.read_bytes()).hexdigest():
+        if (
+            ready.get("manifest_sha256", "").lower()
+            != hashlib.sha256(manifest.read_bytes()).hexdigest()
+        ):
             return False
         checked_video_assets(directory)
         return True

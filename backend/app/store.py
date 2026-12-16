@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import logging
 import secrets
 import sqlite3
 import threading
@@ -12,6 +13,7 @@ from PIL import Image
 
 from .errors import AppError, not_found
 
+logger = logging.getLogger("manxiang")
 ACTIVE = ("queued", "running")
 
 
@@ -50,10 +52,15 @@ class Store:
         """)
         columns = {row["name"] for row in self.query("PRAGMA table_info(tasks)")}
         task_columns = {
-            "result_width": "INTEGER", "result_height": "INTEGER",
-            "source_task_id": "TEXT", "source_image_id": "TEXT",
-            "motion_preset": "TEXT", "duration_seconds": "REAL", "fps": "REAL",
-            "stage": "TEXT", "progress": "INTEGER",
+            "result_width": "INTEGER",
+            "result_height": "INTEGER",
+            "source_task_id": "TEXT",
+            "source_image_id": "TEXT",
+            "motion_preset": "TEXT",
+            "duration_seconds": "REAL",
+            "fps": "REAL",
+            "stage": "TEXT",
+            "progress": "INTEGER",
         }
         for name, column_type in task_columns.items():
             if name not in columns:
@@ -193,7 +200,13 @@ class Store:
                     data.style_id,
                     style.preset_version if style else None,
                     data.options.model_dump_json(),
-                    style.parameters.model_dump_json() if style else None,
+                    json.dumps(
+                        {
+                            **(style.parameters.model_dump() if style else {}),
+                            "anime_strength": data.anime_strength,
+                            "restoration_strength": data.restoration_strength,
+                        }
+                    ),
                     "queued",
                     time.time(),
                     request_id,
@@ -203,19 +216,26 @@ class Store:
 
     def add_video_task(self, owner, data, max_queued, request_id, preset_version):
         with self.lock:
-            if self.query("SELECT count(*) AS n FROM tasks WHERE status='queued'")[0]["n"] >= max_queued:
+            if (
+                self.query("SELECT count(*) AS n FROM tasks WHERE status='queued'")[0]["n"]
+                >= max_queued
+            ):
                 raise AppError(429, "QUEUE_FULL", "排队人数已达上限，请稍后再试。")
             snapshot = None
             if data.source_task_id:
                 source_task = self.task(data.source_task_id, owner)
                 if source_task["mode"] == "video" or source_task["status"] != "succeeded":
-                    raise AppError(409, "SOURCE_UNAVAILABLE", "请选择已完成的图片任务作为视频源图。")
+                    raise AppError(
+                        409, "SOURCE_UNAVAILABLE", "请选择已完成的图片任务作为视频源图。"
+                    )
                 source_bytes = self.read_result(data.source_task_id, owner)
                 try:
                     with Image.open(io.BytesIO(source_bytes)) as decoded:
                         image = decoded.convert("RGB")
                 except (OSError, ValueError):
-                    raise AppError(409, "SOURCE_UNAVAILABLE", "源图片结果无法读取，请重新生成图片。") from None
+                    raise AppError(
+                        409, "SOURCE_UNAVAILABLE", "源图片结果无法读取，请重新生成图片。"
+                    ) from None
                 snapshot = self._add_image(owner, image, image.size, False)
                 image_id = snapshot["id"]
             else:
@@ -228,12 +248,25 @@ class Store:
                     (id,image_id,session,mode,style_id,preset_version,options,parameters,status,
                      created,request_id,source_task_id,source_image_id,motion_preset,duration_seconds,
                      fps,stage,progress)
-                    VALUES (?,?,?,'video',NULL,?,?,'{}','queued',?,?,?,?,?,?,25,'queued',0)""",
+                    VALUES (?,?,?,'video',NULL,?,?,?,'queued',?,?,?,?,?,?,25,'queued',0)""",
                     (
-                        identifier, image_id, owner, preset_version,
-                        json.dumps({"motion_preset": data.motion_preset, "duration_seconds": data.duration_seconds}),
-                        time.time(), request_id, data.source_task_id, image_id,
-                        data.motion_preset, data.duration_seconds,
+                        identifier,
+                        image_id,
+                        owner,
+                        preset_version,
+                        json.dumps(
+                            {
+                                "motion_preset": data.motion_preset,
+                                "duration_seconds": data.duration_seconds,
+                            }
+                        ),
+                        json.dumps({"motion_intensity": data.motion_intensity}),
+                        time.time(),
+                        request_id,
+                        data.source_task_id,
+                        image_id,
+                        data.motion_preset,
+                        data.duration_seconds,
                     ),
                 )
             except Exception:
@@ -290,10 +323,13 @@ class Store:
             self.pending_deletions.add(output)
         else:
             output.unlink(missing_ok=True)
+        output.with_suffix(".partial").unlink(missing_ok=True)
         if task["mode"] == "video":
             self.poster_path(task["id"]).unlink(missing_ok=True)
             self.video_status_path(task["id"]).unlink(missing_ok=True)
-            self.video_status_path(task["id"]).with_suffix(".status-partial").unlink(missing_ok=True)
+            self.video_status_path(task["id"]).with_suffix(".status-partial").unlink(
+                missing_ok=True
+            )
             output.with_suffix(".partial.mp4").unlink(missing_ok=True)
 
     def task(self, identifier, owner):
@@ -343,11 +379,17 @@ class Store:
     def recover(self):
         for row in self.query("SELECT id,mode FROM tasks WHERE status IN ('queued','running')"):
             if self.auto_cleanup:
-                self.remove_outputs(row)
+                try:
+                    self.remove_outputs(row)
+                except OSError as error:
+                    logger.warning("Recovery cleanup deferred type=%s", type(error).__name__)
             self.finish(row["id"], "SERVICE_RESTARTED", "服务已重启，请重新提交处理。")
         if self.auto_cleanup:
             for partial in (self.directory / "results").glob("*.partial"):
-                partial.unlink(missing_ok=True)
+                try:
+                    partial.unlink(missing_ok=True)
+                except OSError as error:
+                    logger.warning("Partial cleanup deferred type=%s", type(error).__name__)
 
     def recent(self, owner):
         return [
@@ -360,7 +402,10 @@ class Store:
         ]
 
     def clear_history(self, owner):
-        self.execute("UPDATE tasks SET hidden=1 WHERE session=?", (owner,))
+        self.execute(
+            "UPDATE tasks SET hidden=1 WHERE session=? AND status NOT IN ('queued','running')",
+            (owner,),
+        )
 
     def delete_task(self, identifier, owner, video_only=False):
         with self.lock:
@@ -388,10 +433,17 @@ class Store:
         with self.lock:
             now = time.time()
             for row in self.query("SELECT id,image_id,mode FROM tasks WHERE expires<=?", (now,)):
-                self.remove_outputs(row)
+                try:
+                    self.remove_outputs(row)
+                except OSError as error:
+                    logger.warning("Task cleanup deferred type=%s", type(error).__name__)
+                    continue
                 self.execute("DELETE FROM tasks WHERE id=?", (row["id"],))
             for row in self.query("SELECT id FROM images WHERE expires<=?", (now,)):
-                self.drop_unreferenced_image(row["id"])
+                try:
+                    self.drop_unreferenced_image(row["id"])
+                except OSError as error:
+                    logger.warning("Image cleanup deferred type=%s", type(error).__name__)
             self.execute(
                 """DELETE FROM sessions WHERE touched<?
                 AND id NOT IN (SELECT session FROM tasks)
@@ -403,10 +455,16 @@ class Store:
                 known = {r["id"] for r in self.query(f"SELECT id FROM {table}")}
                 for path in (self.directory / folder).iterdir():
                     identifier = path.name.split(".", 1)[0]
-                    if (self.valid_id(identifier) and identifier not in known
-                            and path.suffix in {".png", ".mp4", ".json", ".partial", ".status-partial"}
-                            and not self.file_readers.get(path)):
-                        path.unlink(missing_ok=True)
+                    if (
+                        self.valid_id(identifier)
+                        and identifier not in known
+                        and path.suffix in {".png", ".mp4", ".json", ".partial", ".status-partial"}
+                        and not self.file_readers.get(path)
+                    ):
+                        try:
+                            path.unlink(missing_ok=True)
+                        except OSError as error:
+                            logger.warning("Orphan cleanup deferred type=%s", type(error).__name__)
 
     def close(self):
         self.db.close()

@@ -7,7 +7,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .video_motion import Motion, expression_offsets, motion_at
+from .video_motion import (
+    MOTION_INTENSITIES,
+    Motion,
+    apply_motion_intensity,
+    expression_offsets,
+    motion_at,
+)
 from .video_runtime import VIDEO_PRESETS, checked_video_assets
 
 os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
@@ -163,6 +169,13 @@ def generate(args):
                 break
             strength = min(1.65, strength + 0.17)
 
+    # Reduce turning for small or already angled faces. Expression and blink
+    # keep their own scaling so low intensity remains visibly animated.
+    eye_distance = float(np.linalg.norm(crop["landmarks"][0] - crop["landmarks"][24]))
+    sharpness = float(cv2.Laplacian(crop["input"], cv2.CV_32F).var())
+    safety = min(1.0, max(0.78, eye_distance / 70), max(0.82, sharpness / 42))
+    safety *= 1 - 0.22 * max(0.0, min(1.0, (abs(source_yaw) - 12) / 20))
+    intensity = getattr(args, "intensity", "natural")
     partial = args.target.with_suffix(".partial.mp4")
     command = [
         imageio_ffmpeg.get_ffmpeg_exe(),
@@ -198,46 +211,70 @@ def generate(args):
         "2",
         str(partial),
     ]
-    encoder = subprocess.Popen(
-        command,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
-    )
-    frame_count = args.duration * 25
-    try:
-        with torch.inference_mode():
-            for index in range(frame_count):
-                phase = index / (frame_count - 1)
-                if index == 0 or index == frame_count - 1:
-                    frame = image
-                else:
-                    motion = motion_at(args.preset, phase, args.duration, source_yaw)
-                    frame = detail.compose(render(motion, strength))
-                if index == 0:
-                    Image.fromarray(frame).save(args.poster, "PNG")
-                encoder.stdin.write(np.ascontiguousarray(frame).tobytes())
-                if index % 5 == 0 or index == frame_count - 1:
-                    write_status(
-                        args.status_file, "generating", 5 + int(89 * (index + 1) / frame_count)
-                    )
-        write_status(args.status_file, "encoding", 95)
-        encoder.stdin.close()
-        if encoder.wait(timeout=30) != 0:
-            raise VideoError("VIDEO_ENCODING_FAILED", "视频编码失败，请重新生成。")
-    finally:
-        if encoder.poll() is None:
-            encoder.kill()
-            encoder.wait(timeout=5)
-    write_status(args.status_file, "validating", 98)
-    metrics = inspect_video(
-        partial, args.preset, args.duration, crop["detector"], crop["landmarks"]
-    )
-    if metrics is None:
-        raise VideoError("VIDEO_ENCODING_FAILED", "生成的视频无法完整播放，请重试。")
-    if not sufficient_motion(metrics, args.preset):
-        raise VideoError("VIDEO_MOTION_WEAK", "未检测到明显的面部动作，请使用双眼清晰的正面照片。")
+
+    def encode_pass(adjustment):
+        encoder = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        frame_count = args.duration * 25
+        try:
+            with torch.inference_mode():
+                for index in range(frame_count):
+                    phase = index / (frame_count - 1)
+                    if index == 0 or index == frame_count - 1:
+                        frame = image
+                    else:
+                        motion = apply_motion_intensity(
+                            motion_at(args.preset, phase, args.duration, source_yaw),
+                            intensity,
+                            safety=safety,
+                            retry=adjustment,
+                        )
+                        frame = detail.compose(render(motion, strength))
+                    if index == 0:
+                        Image.fromarray(frame).save(args.poster, "PNG")
+                    encoder.stdin.write(np.ascontiguousarray(frame).tobytes())
+                    if index % 5 == 0 or index == frame_count - 1:
+                        write_status(
+                            args.status_file, "generating", 5 + int(89 * (index + 1) / frame_count)
+                        )
+            write_status(args.status_file, "encoding", 95)
+            encoder.stdin.close()
+            if encoder.wait(timeout=30) != 0:
+                raise VideoError("VIDEO_ENCODING_FAILED", "视频编码失败，请重新生成。")
+        finally:
+            if encoder.poll() is None:
+                encoder.kill()
+                encoder.wait(timeout=5)
+
+    metrics = None
+    adjustment = None
+    for attempt in range(2):
+        encode_pass(adjustment)
+        write_status(args.status_file, "validating", 98, attempt=attempt + 1)
+        metrics = inspect_video(
+            partial, args.preset, args.duration, crop["detector"], crop["landmarks"]
+        )
+        if metrics is None:
+            raise VideoError("VIDEO_ENCODING_FAILED", "生成的视频无法完整播放，请重试。")
+        if sufficient_motion(metrics, args.preset):
+            break
+        unstable = (
+            metrics.get("max_face_speed", 0) > 0.07
+            or metrics.get("max_face_acceleration", 0) > 0.09
+        )
+        adjustment = "unstable" if unstable else "weak"
+    else:
+        if adjustment == "unstable":
+            raise VideoError("VIDEO_UNSTABLE", "人物动作存在明显跳变，请换一张更清晰的正面照片。")
+        raise VideoError(
+            "VIDEO_MOTION_WEAK", "未检测到持续明显的面部动作，请使用双眼清晰的正面照片。"
+        )
+
     partial.replace(args.target)
     write_status(
         args.status_file,
@@ -248,6 +285,8 @@ def generate(args):
         fps=25,
         duration_seconds=args.duration,
         motion=metrics,
+        attempts=attempt + 1,
+        motion_intensity=intensity,
     )
 
 
@@ -260,6 +299,7 @@ def main():
     parser.add_argument("--preset", choices=[item["id"] for item in VIDEO_PRESETS], required=True)
     parser.add_argument("--duration", type=int, choices=[3, 4, 5], default=5)
     parser.add_argument("--status-file", type=Path)
+    parser.add_argument("--intensity", choices=list(MOTION_INTENSITIES), default="natural")
     args = parser.parse_args()
     try:
         generate(args)

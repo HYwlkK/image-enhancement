@@ -56,12 +56,13 @@ def tiled_upscale(rgb, model, device, tile=256, overlap=32):
     return output[: height * 2, : width * 2]
 
 
-def prepare_photo(rgb, luma):
+def prepare_photo(rgb, luma, strength="standard"):
     # Estimate noise from a high-pass response that cancels flat and sloping regions.
     kernel = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.int16)
     high_pass = cv2.filter2D(luma, cv2.CV_16S, kernel)
     noise = float(np.median(np.abs(high_pass))) / (6 * 0.6745)
-    denoising = float(np.clip(noise * 0.85, 0.8, 6))
+    gain = {"light": 0.68, "standard": 1.0, "strong": 1.22}[strength]
+    denoising = float(np.clip(noise * 0.85 * gain, 0.6, 7))
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
     clean = cv2.cvtColor(
         cv2.fastNlMeansDenoisingColored(bgr, None, denoising, max(2, denoising), 7, 21),
@@ -75,7 +76,7 @@ def prepare_photo(rgb, luma):
     # Invert a mild blur. Stop corrections at local extrema to avoid bright edge halos.
     estimate = observed.copy()
     threshold = max(0.85, noise)
-    for _ in range(3):
+    for _ in range({"light": 1, "standard": 3, "strong": 4}[strength]):
         residual = observed - cv2.GaussianBlur(estimate, (0, 0), 1.25)
         step = np.sign(residual) * np.maximum(np.abs(residual) - threshold, 0)
         estimate = np.clip(estimate + 0.8 * step, lower, upper)
@@ -105,11 +106,17 @@ def restore_contrast(result, source_luma):
     return np.clip(result + correction[:, :, None], 0, 255).astype(np.uint8)
 
 
-def restore_photo(image: Image.Image, directory):
+def restore_photo(image: Image.Image, directory, *, strength="standard"):
     model, device = restoration_model(directory)
     rgb = np.array(image.convert("RGB"))
     cv2.setNumThreads(1)
     luma = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    prepared = prepare_photo(rgb, luma)
+    prepared = prepare_photo(rgb, luma, strength)
     result = tiled_upscale(prepared, model, device)
-    return Image.fromarray(restore_contrast(result, luma))
+    restored = restore_contrast(result, luma)
+    if strength == "light":
+        reference = cv2.resize(
+            rgb, (restored.shape[1], restored.shape[0]), interpolation=cv2.INTER_CUBIC
+        )
+        restored = cv2.addWeighted(restored, 0.72, reference, 0.28, 0)
+    return Image.fromarray(restored)
