@@ -9,6 +9,26 @@ from PIL import Image, ImageEnhance, ImageOps, UnidentifiedImageError
 
 from .errors import AppError
 
+# Map all 65536 grayscale scan levels with rounding, before resizing. Direct
+# Pillow I;16 -> RGB clips every value greater than 255 to white.
+_GRAY16_TO_8 = ((np.arange(65536, dtype=np.uint32) + 128) // 257).astype(np.uint8)
+
+
+def photo_rgb(image: Image.Image) -> Image.Image:
+    if image.mode.startswith("I;16"):
+        levels = np.asarray(image)
+        gray = _GRAY16_TO_8[levels]
+        if "transparency" in image.info:
+            # The transparent sample must be matched at the original precision.
+            gray[levels == image.info["transparency"]] = 255
+        return Image.fromarray(gray).convert("RGB")
+    if "A" in image.getbands() or "transparency" in image.info:
+        rgba = image.convert("RGBA")
+        rgb = Image.new("RGB", rgba.size, "white")
+        rgb.paste(rgba, mask=rgba.getchannel("A"))
+        return rgb
+    return image.convert("RGB")
+
 
 def decode_upload(data: bytes, max_pixels: int, max_edge: int):
     if not data:
@@ -31,13 +51,7 @@ def decode_upload(data: bytes, max_pixels: int, max_edge: int):
                 image = ImageOps.exif_transpose(decoded)
                 original = image.size
                 transparent = "A" in image.getbands() or "transparency" in image.info
-                if transparent:
-                    rgba = image.convert("RGBA")
-                    rgb = Image.new("RGB", rgba.size, "white")
-                    rgb.paste(rgba, mask=rgba.getchannel("A"))
-                    image = rgb
-                else:
-                    image = image.convert("RGB")
+                image = photo_rgb(image)
                 image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
                 # Construct fresh image to discard EXIF, ICC and text metadata.
                 clean = Image.fromarray(np.array(image), "RGB")
@@ -62,7 +76,7 @@ def enhance(image: Image.Image, options: dict) -> Image.Image:
 
 def enhance_file(source: str, target: str, options: dict):
     with Image.open(source) as input_image:
-        image = enhance(input_image.convert("RGB"), options)
+        image = enhance(photo_rgb(input_image), options)
     output = Path(target)
     partial = output.with_suffix(".partial")
     image.save(partial, format="PNG", compress_level=3)

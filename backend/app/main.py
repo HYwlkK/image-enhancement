@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 import time
 from contextlib import asynccontextmanager, suppress
@@ -149,6 +150,7 @@ def create_app(settings: Settings | None = None, start_worker=True):
             app.state.worker = worker
             if start_worker:
                 background = asyncio.create_task(worker.run())
+                app.state.background = background
             yield
         finally:
             if background:
@@ -215,7 +217,18 @@ def create_app(settings: Settings | None = None, start_worker=True):
             "expires_at": iso(row["expires"]),
         }
 
+    def queue_available():
+        return not start_worker or (background_task() is not None and not background_task().done())
+
+    def background_task():
+        return getattr(app.state, "background", None)
+
+    def require_queue():
+        if not queue_available():
+            raise AppError(503, "WORKER_UNAVAILABLE", "任务处理服务已停止，请重启工作台后重试。")
+
     def task_json(row):
+        parameters = json.loads(row["parameters"] or "{}")
         expired = bool(row["expires"] and row["expires"] <= time.time())
         succeeded = row["status"] == "succeeded" and not expired
         image = app.state.store.query(
@@ -237,6 +250,14 @@ def create_app(settings: Settings | None = None, start_worker=True):
             "progress": row.get("progress"),
             "style_id": row["style_id"],
             "preset_version": row["preset_version"],
+            "options": json.loads(row["options"] or "{}") if not is_video else None,
+            "motion_intensity": parameters.get("motion_intensity", "natural") if is_video else None,
+            "anime_strength": parameters.get("anime_strength", "natural")
+            if row["mode"] in {"anime", "combined"}
+            else None,
+            "restoration_strength": parameters.get("restoration_strength", "standard")
+            if row["mode"] == "restore"
+            else None,
             "status": row["status"],
             "expired": expired,
             "created_at": iso(row["created"]),
@@ -250,7 +271,9 @@ def create_app(settings: Settings | None = None, start_worker=True):
             "original_url": f"/api/images/{row['image_id']}" if not expired else None,
             "result_url": f"{result_base}/{row['id']}/result" if succeeded else None,
             "download_url": f"{result_base}/{row['id']}/download" if succeeded else None,
-            "poster_url": f"/api/video-tasks/{row['id']}/poster" if succeeded and is_video else None,
+            "poster_url": f"/api/video-tasks/{row['id']}/poster"
+            if succeeded and is_video
+            else None,
             "error": {
                 "code": row["error_code"],
                 "message": row["error_message"],
@@ -280,14 +303,17 @@ def create_app(settings: Settings | None = None, start_worker=True):
     async def health(response: Response):
         response.headers["X-Manxiang-Instance"] = settings.instance_id
         return {
-            "status": "ok",
+            "status": "ok" if queue_available() else "degraded",
+            "queue_ready": queue_available(),
             "processor_ready": any(s.available for s in app.state.styles.values()),
             "version": "4.0.0",
             "capabilities": {
                 "restoration": app.state.restoration_ready,
                 "video": app.state.video_ready,
             },
-            "video_unavailable_reason": None if app.state.video_ready else "动态视频引擎尚未就绪，请先运行视频环境安装脚本。",
+            "video_unavailable_reason": None
+            if app.state.video_ready
+            else "动态视频引擎尚未就绪，请先运行视频环境安装脚本。",
             "resource_policy": {
                 "auto_cleanup": settings.auto_cleanup,
                 "retention_seconds": settings.retention,
@@ -350,6 +376,7 @@ def create_app(settings: Settings | None = None, start_worker=True):
 
     @app.post("/api/tasks", status_code=202)
     async def submit(data: TaskInput, request: Request, session_id=Depends(owner)):
+        require_queue()
         style = None
         if data.mode == "restore" and not app.state.restoration_ready:
             raise AppError(
@@ -366,8 +393,13 @@ def create_app(settings: Settings | None = None, start_worker=True):
             if not style.available:
                 raise AppError(503, "PROCESSOR_UNAVAILABLE", "该动漫风格暂不可用，请选择其他风格。")
         return task_json(
-            app.state.store.add_task(
-                session_id, data, style, settings.max_queued, request.state.request_id
+            await asyncio.to_thread(
+                app.state.store.add_task,
+                session_id,
+                data,
+                style,
+                settings.max_queued,
+                request.state.request_id,
             )
         )
 
@@ -377,7 +409,7 @@ def create_app(settings: Settings | None = None, start_worker=True):
 
     @app.delete("/api/history", status_code=204)
     async def clear_history(session_id=Depends(owner)):
-        app.state.store.clear_history(session_id)
+        await asyncio.to_thread(app.state.store.clear_history, session_id)
         return Response(status_code=204)
 
     @app.get("/api/tasks/{task_id}")
@@ -406,25 +438,35 @@ def create_app(settings: Settings | None = None, start_worker=True):
 
     @app.delete("/api/tasks/{task_id}", status_code=204)
     async def delete(task_id: str, session_id=Depends(owner)):
-        app.state.store.delete_task(task_id, session_id)
+        await asyncio.to_thread(app.state.store.delete_task, task_id, session_id)
         return Response(status_code=204)
 
     def video_response(task_id, session_id, attachment=False):
         path, stat = app.state.store.acquire_video_file(task_id, session_id)
         return VideoFileResponse(
-            app.state.store, path, stat_result=stat, media_type="video/mp4",
+            app.state.store,
+            path,
+            stat_result=stat,
+            media_type="video/mp4",
             filename=f"manxiang-{task_id}.mp4",
             content_disposition_type="attachment" if attachment else "inline",
         )
 
     @app.post("/api/video-tasks", status_code=202)
     async def submit_video(data: VideoTaskInput, request: Request, session_id=Depends(owner)):
+        require_queue()
         if not app.state.video_ready:
-            raise AppError(503, "PROCESSOR_UNAVAILABLE", "动态视频引擎尚未安装，请先完成视频环境安装。")
+            raise AppError(
+                503, "PROCESSOR_UNAVAILABLE", "动态视频引擎尚未安装，请先完成视频环境安装。"
+            )
         preset = next(item for item in VIDEO_PRESETS if item["id"] == data.motion_preset)
         row = await asyncio.to_thread(
-            app.state.store.add_video_task, session_id, data, settings.max_queued,
-            request.state.request_id, preset["version"],
+            app.state.store.add_video_task,
+            session_id,
+            data,
+            settings.max_queued,
+            request.state.request_id,
+            preset["version"],
         )
         return task_json(row)
 
@@ -447,7 +489,7 @@ def create_app(settings: Settings | None = None, start_worker=True):
 
     @app.delete("/api/video-tasks/{task_id}", status_code=204)
     async def video_delete(task_id: str, session_id=Depends(owner)):
-        app.state.store.delete_task(task_id, session_id, video_only=True)
+        await asyncio.to_thread(app.state.store.delete_task, task_id, session_id, video_only=True)
         return Response(status_code=204)
 
     @app.get("/{path:path}", include_in_schema=False)

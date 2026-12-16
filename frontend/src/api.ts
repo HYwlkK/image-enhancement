@@ -1,5 +1,14 @@
 export type Mode = 'anime' | 'enhance' | 'combined' | 'restore' | 'video'
 export type MotionPresetId = 'revive' | 'glance' | 'blink' | 'smile' | 'turn'
+export type Intensity = 'gentle' | 'natural' | 'vivid'
+export type RestorationStrength = 'light' | 'standard' | 'strong'
+export interface EnhanceOptions { brightness: number; contrast: number; sharpness: number }
+export interface Health {
+  queue_ready?: boolean
+  resource_policy: {auto_cleanup: boolean}
+  capabilities: {restoration: boolean; video?: boolean}
+  video_unavailable_reason?: string
+}
 export interface MotionPreset {
   id: MotionPresetId; name: string; description: string; version: string
 }
@@ -22,6 +31,10 @@ export interface Task {
   media_type?: 'image' | 'video'
   source_task_id?: string | null
   motion_preset?: MotionPresetId | null
+  motion_intensity?: Intensity | null
+  anime_strength?: Intensity | null
+  restoration_strength?: RestorationStrength | null
+  options?: EnhanceOptions | null
   duration_seconds?: number | null
   fps?: number | null
   poster_url?: string | null

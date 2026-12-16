@@ -62,5 +62,9 @@ def test_expired_record_deletion_requires_owner_and_explicit_request(client, pho
     client.cookies.clear()
     client.cookies.set("manxiang_session", cookie)
     assert client.delete(f"/api/tasks/{task}").status_code == 204
-    assert requested == [store.result_path(task), store.image_path(image)]
+    assert requested == [
+        store.result_path(task),
+        store.result_path(task).with_suffix(".partial"),
+        store.image_path(image),
+    ]
     assert store.image_path(image).is_file()

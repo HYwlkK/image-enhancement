@@ -13,6 +13,34 @@ class Motion:
     roll: float = 0
 
 
+MOTION_INTENSITIES = {
+    "gentle": (0.76, 0.82),
+    "natural": (1.0, 1.0),
+    "vivid": (1.18, 1.15),
+}
+
+
+def apply_motion_intensity(motion, intensity, safety=1.0, retry=None):
+    """Scale head and expression movement while preserving the blink itself."""
+    pose, expression = MOTION_INTENSITIES[intensity]
+    pose *= safety
+    expression *= 0.65 + 0.35 * safety
+    if retry == "weak":
+        pose = min(1.35, pose * 1.2)
+        expression = min(1.25, expression * 1.12)
+    elif retry == "unstable":
+        pose *= 0.76
+        expression *= 0.88
+    return Motion(
+        blink=motion.blink,
+        smile=min(1.2, motion.smile * expression),
+        gaze=motion.gaze * pose,
+        yaw=motion.yaw * pose,
+        pitch=motion.pitch * pose,
+        roll=motion.roll * pose,
+    )
+
+
 def _ease(t, start, end):
     x = max(0.0, min(1.0, (t - start) / (end - start)))
     return x * x * (3 - 2 * x)

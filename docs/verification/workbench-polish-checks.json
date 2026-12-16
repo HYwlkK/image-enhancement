@@ -1,0 +1,267 @@
+{
+  "checked_at": "2026-12-16",
+  "scope": "Local regression for workbench controls, resource cleanup and portrait animation 2.1.0",
+  "backend": {
+    "passed": 128,
+    "skipped": 4,
+    "coverage_percent": 69.38,
+    "ruff": "passed",
+    "gpu_tests_in_pytest": "skipped; independent GPU runs recorded below"
+  },
+  "frontend": {
+    "unit_tests_passed": 4,
+    "typescript": "passed",
+    "production_build": "passed"
+  },
+  "browser": {
+    "status": "passed",
+    "passed": 8,
+    "duration_seconds": 49.5,
+    "video_interaction_source": "Browser-generated controlled clip; not GPU quality evidence",
+    "channel": "msedge",
+    "viewports": [
+      "1366x900",
+      "360x800"
+    ]
+  },
+  "gpu_samples": [
+    {
+      "sample": "old",
+      "preset": "revive",
+      "duration": 5,
+      "intensity": "gentle",
+      "elapsed_seconds": 40.52,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 826,
+        "height": 1100,
+        "fps": 25,
+        "duration_seconds": 5,
+        "motion": {
+          "closed": 0.041,
+          "reopened": 0.974,
+          "horizontal": 0.068,
+          "vertical": 0.233,
+          "smile": 0.094,
+          "active_samples": 27,
+          "active_run": 27,
+          "max_face_speed": 0.0221,
+          "max_face_acceleration": 0.006,
+          "closed_samples": 6
+        },
+        "attempts": 1,
+        "motion_intensity": "gentle"
+      }
+    },
+    {
+      "sample": "old",
+      "preset": "revive",
+      "duration": 5,
+      "intensity": "natural",
+      "elapsed_seconds": 24.62,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 826,
+        "height": 1100,
+        "fps": 25,
+        "duration_seconds": 5,
+        "motion": {
+          "closed": 0.036,
+          "reopened": 0.978,
+          "horizontal": 0.091,
+          "vertical": 0.309,
+          "smile": 0.122,
+          "active_samples": 28,
+          "active_run": 28,
+          "max_face_speed": 0.0268,
+          "max_face_acceleration": 0.0055,
+          "closed_samples": 6
+        },
+        "attempts": 1,
+        "motion_intensity": "natural"
+      }
+    },
+    {
+      "sample": "old",
+      "preset": "revive",
+      "duration": 5,
+      "intensity": "vivid",
+      "elapsed_seconds": 23.86,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 826,
+        "height": 1100,
+        "fps": 25,
+        "duration_seconds": 5,
+        "motion": {
+          "closed": 0.028,
+          "reopened": 0.96,
+          "horizontal": 0.106,
+          "vertical": 0.363,
+          "smile": 0.132,
+          "active_samples": 28,
+          "active_run": 28,
+          "max_face_speed": 0.0312,
+          "max_face_acceleration": 0.0067,
+          "closed_samples": 6
+        },
+        "attempts": 1,
+        "motion_intensity": "vivid"
+      }
+    },
+    {
+      "sample": "old",
+      "preset": "glance",
+      "duration": 5,
+      "intensity": "gentle",
+      "elapsed_seconds": 23.6,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 826,
+        "height": 1100,
+        "fps": 25,
+        "duration_seconds": 5,
+        "motion": {
+          "closed": 0.049,
+          "reopened": 0.946,
+          "horizontal": 0.268,
+          "vertical": 0.094,
+          "smile": 0.093,
+          "active_samples": 28,
+          "active_run": 24,
+          "max_face_speed": 0.0229,
+          "max_face_acceleration": 0.0118,
+          "closed_samples": 7
+        },
+        "attempts": 1,
+        "motion_intensity": "gentle"
+      }
+    },
+    {
+      "sample": "old",
+      "preset": "glance",
+      "duration": 5,
+      "intensity": "vivid",
+      "elapsed_seconds": 23.9,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 826,
+        "height": 1100,
+        "fps": 25,
+        "duration_seconds": 5,
+        "motion": {
+          "closed": 0.048,
+          "reopened": 0.916,
+          "horizontal": 0.407,
+          "vertical": 0.148,
+          "smile": 0.115,
+          "active_samples": 29,
+          "active_run": 25,
+          "max_face_speed": 0.0285,
+          "max_face_acceleration": 0.0116,
+          "closed_samples": 7
+        },
+        "attempts": 1,
+        "motion_intensity": "vivid"
+      }
+    },
+    {
+      "sample": "man",
+      "preset": "blink",
+      "duration": 4,
+      "intensity": "gentle",
+      "elapsed_seconds": 18.81,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 420,
+        "height": 560,
+        "fps": 25,
+        "duration_seconds": 4,
+        "motion": {
+          "closed": 0.059,
+          "reopened": 0.996,
+          "horizontal": 0.023,
+          "vertical": 0.069,
+          "smile": 0.004,
+          "active_samples": 15,
+          "active_run": 8,
+          "max_face_speed": 0.0102,
+          "max_face_acceleration": 0.0107,
+          "closed_samples": 6
+        },
+        "attempts": 1,
+        "motion_intensity": "gentle"
+      }
+    },
+    {
+      "sample": "woman",
+      "preset": "glance",
+      "duration": 3,
+      "intensity": "natural",
+      "elapsed_seconds": 14.42,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 420,
+        "height": 560,
+        "fps": 25,
+        "duration_seconds": 3,
+        "motion": {
+          "closed": 0.037,
+          "reopened": 0.945,
+          "horizontal": 0.347,
+          "vertical": 0.109,
+          "smile": 0.126,
+          "active_samples": 19,
+          "active_run": 19,
+          "max_face_speed": 0.0326,
+          "max_face_acceleration": 0.0092,
+          "closed_samples": 4
+        },
+        "attempts": 1,
+        "motion_intensity": "natural"
+      }
+    },
+    {
+      "sample": "woman",
+      "preset": "smile",
+      "duration": 3,
+      "intensity": "vivid",
+      "elapsed_seconds": 14.37,
+      "status": {
+        "stage": "complete",
+        "progress": 100,
+        "width": 420,
+        "height": 560,
+        "fps": 25,
+        "duration_seconds": 3,
+        "motion": {
+          "closed": 0.034,
+          "reopened": 0.986,
+          "horizontal": 0.051,
+          "vertical": 0.087,
+          "smile": 0.119,
+          "active_samples": 16,
+          "active_run": 16,
+          "max_face_speed": 0.0087,
+          "max_face_acceleration": 0.0041,
+          "closed_samples": 3
+        },
+        "attempts": 1,
+        "motion_intensity": "vivid"
+      }
+    }
+  ],
+  "limitations": [
+    "Eight generated clips from three portrait sources are a local smoke test, not broad visual acceptance.",
+    "Motion and jump metrics do not establish identity preservation or natural expressions.",
+    "No automatic retry was needed by these samples; retry output quality is not established by this run.",
+    "External user acceptance and non-author GitHub review have not been performed."
+  ]
+}

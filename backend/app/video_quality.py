@@ -25,8 +25,10 @@ def _features(points):
 def sample_indices(preset, duration):
     last = duration * 25 - 1
     peaks = [round(t * last) for t in blink_times(preset, duration)]
+    blink_neighbours = [peak + offset for peak in peaks for offset in (-2, 2)]
     poses = [round(t * last) for t in _POSE_PHASES]
-    return {0, last, round(_RECOVERY_PHASE * last), *peaks, *poses}
+    timeline = range(0, last + 1, 5)
+    return {0, last, round(_RECOVERY_PHASE * last), *peaks, *blink_neighbours, *poses, *timeline}
 
 
 def measure_motion(samples, preset, duration):
@@ -58,12 +60,49 @@ def measure_motion(samples, preset, duration):
     else:
         horizontal = max(abs(x) for x, _ in shifts.values())
         smile = max(smiles[t] for t in (0.39, 0.49, 0.61))
+    ordered = sorted(samples.items())
+    indices = np.asarray([index for index, _ in ordered], dtype=np.float32)
+    centers = np.asarray([_features(points)[0] for _, points in ordered], dtype=np.float32)
+    centers = (centers - _features(start)[0]) / span
+    eye_changes = np.asarray([np.max(eye_ratios(points) / base) for _, points in ordered])
+    mouth_changes = np.asarray(
+        [_features(points)[2] / max(0.01, width) - 1 for _, points in ordered]
+    )
+    # A pose should occupy several samples. A single blink peak or one displaced
+    # frame cannot make an otherwise frozen clip pass.
+    active = (
+        (np.linalg.norm(centers, axis=1) > 0.025)
+        | (np.abs(mouth_changes) > 0.05)
+        | (eye_changes < 0.72)
+    )
+    active_run = max(
+        (len(run) for run in "".join("1" if value else "0" for value in active).split("0")),
+        default=0,
+    )
+    frame_gaps = np.diff(indices)
+    velocities = np.diff(centers, axis=0) / frame_gaps[:, None]
+    max_speed = float(np.max(np.linalg.norm(velocities, axis=1))) if len(velocities) else 0
+    max_acceleration = 0.0
+    if len(velocities) > 1:
+        elapsed = (frame_gaps[1:] + frame_gaps[:-1]) / 2
+        acceleration = np.linalg.norm(np.diff(velocities, axis=0), axis=1) / elapsed
+        max_acceleration = float(np.max(acceleration))
+    closed_sample_count = sum(
+        np.max(eye_ratios(points) / base) <= 0.62
+        for index, points in ordered
+        if any(abs(index - round(t * last)) <= 2 for t in blink_times(preset, duration))
+    )
     return {
         "closed": round(closed, 3),
         "reopened": round(reopened, 3),
         "horizontal": round(float(horizontal), 3),
         "vertical": round(float(np.ptp([y for _, y in shifts.values()])), 3),
         "smile": round(smile, 3),
+        "active_samples": int(active.sum()),
+        "active_run": int(active_run),
+        "max_face_speed": round(max_speed, 4),
+        "max_face_acceleration": round(max_acceleration, 4),
+        "closed_samples": int(closed_sample_count),
     }
 
 
@@ -71,6 +110,14 @@ def sufficient_motion(metrics, preset):
     if not np.isfinite(list(metrics.values())).all():
         return False
     if metrics["closed"] > 0.62 or metrics["reopened"] < 0.72:
+        return False
+    if "active_samples" in metrics and metrics["active_samples"] < (3 if preset == "blink" else 4):
+        return False
+    if "active_run" in metrics and metrics["active_run"] < 2:
+        return False
+    if metrics.get("max_face_speed", 0) > 0.07 or metrics.get("max_face_acceleration", 0) > 0.09:
+        return False
+    if "closed_samples" in metrics and metrics["closed_samples"] < 2:
         return False
     if preset == "revive":
         return metrics["vertical"] >= 0.055 and metrics["smile"] >= 0.018

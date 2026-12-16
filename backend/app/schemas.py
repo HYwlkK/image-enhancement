@@ -15,14 +15,24 @@ class EnhanceOptions(StrictModel):
     sharpness: float = Field(default=0, ge=0, le=2)
 
 
+Intensity = Literal["gentle", "natural", "vivid"]
+RestorationStrength = Literal["light", "standard", "strong"]
+
+
 class TaskInput(StrictModel):
     image_id: str = Field(min_length=36, max_length=36)
     mode: Literal["anime", "enhance", "combined", "restore"] = "anime"
     style_id: str | None = "anime_hd"
     options: EnhanceOptions = Field(default_factory=EnhanceOptions)
+    anime_strength: Intensity = "natural"
+    restoration_strength: RestorationStrength = "standard"
 
     @model_validator(mode="after")
     def mode_options(self):
+        if self.mode not in {"anime", "combined"} and self.anime_strength != "natural":
+            raise ValueError("动漫强度仅可用于动漫模式")
+        if self.mode != "restore" and self.restoration_strength != "standard":
+            raise ValueError("修复强度仅可用于清晰化模式")
         if self.mode in {"enhance", "restore"} and self.style_id is not None:
             raise ValueError("增强或老照片清晰化时 style_id 必须为 null")
         if self.mode in {"anime", "restore"} and self.options != EnhanceOptions():
@@ -39,6 +49,7 @@ class VideoTaskInput(StrictModel):
     source_task_id: str | None = Field(default=None, min_length=36, max_length=36)
     motion_preset: Literal["revive", "glance", "blink", "smile", "turn"] = "revive"
     duration_seconds: Literal[3, 4, 5] = 5
+    motion_intensity: Intensity = "natural"
 
     @model_validator(mode="after")
     def one_source(self):

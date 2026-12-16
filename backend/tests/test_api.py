@@ -317,7 +317,7 @@ def test_neutral_and_brightness_enhancement(photo):
 def test_single_anime_preset_and_path_validation(settings, tmp_path):
     styles = load_styles(settings.styles_file)
     assert list(styles) == ["anime_hd"]
-    assert styles["anime_hd"].preset_version == "5.0.0"
+    assert styles["anime_hd"].preset_version == "5.1.0"
     invalid = json.loads(settings.styles_file.read_text("utf-8"))
     invalid[0]["parameters"]["file_path"] = "bad"
     config = tmp_path / "bad.json"
