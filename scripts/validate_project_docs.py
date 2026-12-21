@@ -108,14 +108,12 @@ def main():
                     (path.parent / target).exists(),
                 )
 
-    documents = list((ROOT / "第一阶段").glob("*.docx"))
-    check("3 phase-one Word documents", len(documents) == 3)
-    for path in documents:
-        with ZipFile(path) as package:
-            check(path.name + " is a valid ZIP package", package.testzip() is None)
-            tree = ElementTree.fromstring(package.read("word/document.xml"))
-            text = "".join(tree.itertext())
-            check(path.name + " has readable document content", len(text) > 100)
+    requirements = ROOT / "requirements.md"
+    check("requirements specification exists", requirements.is_file())
+    check(
+        "requirements specification has content",
+        requirements.is_file() and len(requirements.read_text(encoding="utf-8")) > 100,
+    )
 
     check(
         "MIT license retained",
